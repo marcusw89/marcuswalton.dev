@@ -32,6 +32,20 @@ const SECURITY_HEADERS = {
   ].join("; "),
 };
 
+// Cloudflare's bot protection injects an inline script into HTML pages. It copies the nonce from this
+// header onto that script, so each HTML response needs a fresh one.
+function securityHeaders(hostname, nonce) {
+  const headers = { ...SECURITY_HEADERS };
+  if (nonce) {
+    headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace("script-src 'self'", `$& 'nonce-${nonce}'`);
+  }
+  // Subdomains of the .co.uk aren't confirmed to all be on HTTPS.
+  if (hostname.endsWith(".co.uk")) {
+    headers["Strict-Transport-Security"] = headers["Strict-Transport-Security"].replace("; includeSubDomains", "");
+  }
+  return headers;
+}
+
 // Browser caching. Anything not listed revalidates on every visit (Cloudflare's default), so HTML,
 // CSS and JS changes show up straight away. Fonts never change in place: give a new font a new file name.
 const CACHE_RULES = [
@@ -102,14 +116,17 @@ export default {
       url.protocol = "https:";
       url.hostname = CANONICAL_HOST;
       url.port = "";
-      return Response.redirect(url.toString(), 301);
+      return new Response(null, {
+        status: 301,
+        headers: { ...securityHeaders(new URL(request.url).hostname), Location: url.toString() },
+      });
     }
 
-    // Pages showing the vault's numbers change without the file changing, so they're always sent
-    // in full (no 304 from the file's ETag) and without an ETag of their own.
-    const hasStats = STATS_PAGES.has(url.pathname);
+    // Pages are always sent in full (no 304, no ETag): a cached body would not match the new nonce
+    // in the CSP header, and the vault's numbers change without the file changing.
+    const isPage = /(\/[^./]*|\.html)$/.test(url.pathname);
     let assetRequest = request;
-    if (hasStats) {
+    if (isPage) {
       assetRequest = new Request(request);
       assetRequest.headers.delete("If-None-Match");
       assetRequest.headers.delete("If-Modified-Since");
@@ -117,7 +134,7 @@ export default {
     let response = await env.ASSETS.fetch(assetRequest);
 
     const isHtml = (response.headers.get("Content-Type") || "").startsWith("text/html");
-    if (isHtml && response.ok && hasStats) {
+    if (isHtml && response.ok && STATS_PAGES.has(url.pathname)) {
       const stats = await vaultStats(env);
       if (stats) response = addVaultStats(response, stats);
     }
@@ -126,10 +143,10 @@ export default {
     }
 
     const secured = new Response(response.body, response);
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    for (const [name, value] of Object.entries(securityHeaders(url.hostname, isHtml && crypto.randomUUID()))) {
       secured.headers.set(name, value);
     }
-    if (hasStats) secured.headers.delete("ETag");
+    if (isHtml || isPage) secured.headers.delete("ETag");
     const rule = response.ok && CACHE_RULES.find(([pattern]) => pattern.test(url.pathname));
     if (rule) secured.headers.set("Cache-Control", rule[1]);
     return secured;

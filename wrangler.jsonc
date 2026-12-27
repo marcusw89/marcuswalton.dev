@@ -15,8 +15,8 @@
   "services": [{ "binding": "VAULT", "service": "linux-vault" }],
   "vars": {
     // Cloudflare Web Analytics site token (dashboard > Analytics & Logs > Web Analytics).
-    // Leave empty to turn analytics off.
-    "CF_ANALYTICS_TOKEN": "8d2b3be65cbb43f88304886cadf68fbe"
+    // Left empty: Cloudflare already injects its own beacon for this zone, and a token here would add a second.
+    "CF_ANALYTICS_TOKEN": ""
   },
   "routes": [
     { "pattern": "marcuswalton.dev", "custom_domain": true },
