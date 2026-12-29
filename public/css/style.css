@@ -157,6 +157,10 @@ img { max-width: 100%; display: block; }
   padding: 3px 10px; border-radius: 999px;
 }
 
+.thumb-top { height: auto; object-position: top; }
+/* shorter artwork on phones, where the cards stack */
+@media (max-width: 640px) { .thumb { aspect-ratio: 16 / 7; } }
+
 /* About */
 .about { display: grid; gap: 40px; align-items: start; }
 @media (min-width: 820px) { .about { grid-template-columns: 1fr 280px; gap: 64px; } }
