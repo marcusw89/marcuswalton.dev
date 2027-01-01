@@ -103,7 +103,7 @@
     </ul>
 
     <h2>The build</h2>
-    <p>Every push to the repository triggers a Cloudflare Workers build, and the site is live about two minutes later. The build uses <a href="https://quartz.jzhao.xyz/">Quartz</a> pinned to an exact release and commit, so an upstream change can't alter the site without me noticing. The graph view's libraries are downloaded once at pinned versions, checked against SHA-256 checksums and served from the site itself rather than a CDN. The build also hashes every inline script, so the Content-Security-Policy can allow exactly those scripts and nothing else.</p>
+    <p>Every push to the repository triggers a Cloudflare Workers build, and the site is live about two minutes later. The build uses <a href="https://quartz.jzhao.xyz/">Quartz</a> pinned to an exact release and commit, so an upstream change can't alter the site without me noticing. The build also hashes every inline script, so the Content-Security-Policy can allow exactly those scripts and nothing else.</p>
     <p>A small Cloudflare Worker serves the result with the same security headers as this site. The build also writes the vault's note counts to a small JSON file, which this site's Worker reads to keep the numbers on the homepage up to date.</p>
 
     <h2>Testing the examples</h2>
